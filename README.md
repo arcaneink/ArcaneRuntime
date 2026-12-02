@@ -1,4 +1,4 @@
-# Arcane Runtime v0.1.5
+# Arcane Runtime v0.1.6
 
 Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / Tale of Immortal**. **Not a ModLib clone.**
 
@@ -12,7 +12,7 @@ Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / 
 | Module | Responsibility |
 |--------|----------------|
 | `ArcaneDrama` | Illustrated dramas, choices, continuations (backend-opaque) |
-| `ArcaneBattle` | Honor duel (`StartHonorDuel`) |
+| `ArcaneBattle` | Honor duel (`StartHonorDuel`); `ExemptTaoistTownLaw` soft-reflect for Taoist 6.5+ |
 | `ArcaneCompat` | ModLib/Taoist detection + backend resolve |
 | `ArcaneGame` | Save/NPC id, calendar, traits, grade |
 | `ArcaneAssets` | Background key fallback |
