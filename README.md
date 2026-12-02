@@ -1,4 +1,4 @@
-# Arcane Runtime v0.1.8
+# Arcane Runtime v0.1.10
 
 Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / Tale of Immortal**. **Not a ModLib clone.**
 
@@ -6,6 +6,8 @@ Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / 
 - Releases: https://github.com/arcaneink/ArcaneRuntime/releases  
 - Changelog: [CHANGELOG.md](CHANGELOG.md)  
 - Login tip: with ModLib, **`TitleModHelper.AddModButton`** in the same bottom row as Taoist / Dao (`Arcane Runtime x.y.z`); without ModLib, a DLC-tip clone. Click opens this page.
+- **Workshop:** https://steamcommunity.com/sharedfiles/filedetails/?id=3849703695 (SoleID `4Vv0iN`, account `435437234`). Cookbook: `ArcaneIngameModding\ModProject_4Vv0iN\WORKSHOP_RUNTIME.md`. Everyday Local: `Sync-LocalModExport.ps1 -SoleID 4Vv0iN`. Template-only: `ModProject_aRcRt01`.
+- **Drama art:** Runtime loads `Mods\ArcaneDramaArt\<key>.png|jpg` via `GetSpriteBigTex`. **No Arcane Drama Art Melon** (deprecated). No F7 / no M-map swaps.
 
 **Standing rule:** new functionality → individual mods; reusable infrastructure → here. Keep this API small, versioned, and backward-compatible. Do not expand Runtime opportunistically. **Both drama backends must be verified in-game** before other narrative mods depend on this foundation.
 
@@ -14,10 +16,11 @@ Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / 
 | Module | Responsibility |
 |--------|----------------|
 | `ArcaneDrama` | Illustrated dramas, choices, continuations (backend-opaque) |
+| `ArcaneDramaSprites` | Disk sprite override for `GetSpriteBigTex` (`Mods\ArcaneDramaArt`) |
 | `ArcaneBattle` | Honor duel (`StartHonorDuel`); `ExemptTaoistTownLaw` soft-reflect for Taoist 6.5+ |
 | `ArcaneCompat` | ModLib/Taoist detection + backend resolve |
 | `ArcaneGame` | Save/NPC id, calendar, traits, grade |
-| `ArcaneAssets` | Background key fallback |
+| `ArcaneAssets` | Background key fallback; `ResolveGendered` / `ResolveGenderedPair` |
 | `ArcaneStorage` | Versioned per-save path helper |
 
 ## Drama backends

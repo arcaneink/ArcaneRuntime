@@ -2,6 +2,27 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.10] — 2026-12-02
+
+### Added
+- **Drama sprite loader** (`ArcaneDramaSprites`): Harmony Postfix on `SpriteTool.GetSpriteBigTex` serves `Mods\ArcaneDramaArt\<key>.png|jpg|…`. Content mods keep owning the files; no separate Arcane Drama Art Melon required.
+
+### Removed (not ported from DramaArt Melon)
+- F7 last-key probe
+- Region Map / `UIMinMap` `ditu`/`ditubg` swaps
+
+### Notes
+- Disable/remove `Mods\ArcaneDramaArt.dll` after upgrading Runtime. Art folder path unchanged.
+- Workshop Runtime item **3849703695** — re-Upload after Sync-LocalModExport.
+
+## [0.1.9] — 2026-12-02
+
+### Added
+- `ArcaneAssets.ResolveGenderedPair(base, playerSex, npcSex)` → `{base}_{p}{n}` with `f`/`m` (sex **2** = female). Legacy `ResolveGendered` / `_f`/`_m` remain **male-victor** panels (NPC axis).
+
+### Notes
+- Workshop pack scaffold: `ArcaneIngameModding\ModProject_aRcRt01\` + `PROVEN_PUBLISHING_THROUGH_GAME.md`. Melon **0.1.9** SHA live build must be prepared before Upload.
+
 ## [0.1.8] — 2026-12-02
 
 ### Fixed

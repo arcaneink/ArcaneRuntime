@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+# Live game install is I: only. Do not mirror to E: (legacy deposit/workspace).
 $gameRoot = "I:\SteamLibrary\steamapps\common\鬼谷八荒\"
 $managed = Join-Path $gameRoot "MelonLoader\Managed\Assembly-CSharp.dll"
 if (-not (Test-Path $managed)) { throw "Melon Managed missing: $managed" }
@@ -12,18 +13,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $dll = ".\bin\Release\ArcaneRuntime.dll"
 if (-not (Test-Path $dll)) { throw "Missing $dll" }
 
-$roots = @(
-  "E:\SteamLibrary\steamapps\common\鬼谷八荒",
-  "I:\SteamLibrary\steamapps\common\鬼谷八荒"
-)
-foreach ($r in $roots) {
-  $mods = Join-Path $r "Mods"
-  if (-not (Test-Path $mods)) {
-    Write-Host "Skip missing Mods: $r"
-    continue
-  }
-  Copy-Item $dll (Join-Path $mods "ArcaneRuntime.dll") -Force
-  Write-Host "Deployed ArcaneRuntime to $mods"
-}
-
+$mods = Join-Path $gameRoot "Mods"
+if (-not (Test-Path $mods)) { throw "Missing Mods: $mods" }
+Copy-Item $dll (Join-Path $mods "ArcaneRuntime.dll") -Force
+Write-Host "Deployed ArcaneRuntime to $mods"
 Write-Host "Done."
