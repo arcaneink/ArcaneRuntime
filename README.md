@@ -1,0 +1,56 @@
+# Arcane Runtime v0.1.7
+
+Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / Tale of Immortal**. **Not a ModLib clone.**
+
+- Repo: https://github.com/arcaneink/ArcaneRuntime  
+- Releases: https://github.com/arcaneink/ArcaneRuntime/releases  
+- Changelog: [CHANGELOG.md](CHANGELOG.md)  
+- Login tip: **Powered by Arcane Runtime** — with ModLib, a corner button via `TitleModHelper`; without ModLib, a DLC-tip clone under Support. Click opens this page.
+
+**Standing rule:** new functionality → individual mods; reusable infrastructure → here. Keep this API small, versioned, and backward-compatible. Do not expand Runtime opportunistically. **Both drama backends must be verified in-game** before other narrative mods depend on this foundation.
+
+## Public API
+
+| Module | Responsibility |
+|--------|----------------|
+| `ArcaneDrama` | Illustrated dramas, choices, continuations (backend-opaque) |
+| `ArcaneBattle` | Honor duel (`StartHonorDuel`); `ExemptTaoistTownLaw` soft-reflect for Taoist 6.5+ |
+| `ArcaneCompat` | ModLib/Taoist detection + backend resolve |
+| `ArcaneGame` | Save/NPC id, calendar, traits, grade |
+| `ArcaneAssets` | Background key fallback |
+| `ArcaneStorage` | Versioned per-save path helper |
+
+## Drama backends
+
+1. **ModLib** (when `ModLib.Helper.DramaHelper` APIs are present) — uses OpenDrama2 / AsContinuation / IsDramaBusy / ModLib BattleEnd hold. Soft reflection; no compile-time ModLib reference.
+2. **Native** — Dominion-style runtime clones (`884212xxx` from vanilla `610325`). Scoped BattleEnd hold **only after** ModLib is confirmed absent (settle window — ModLib patches lazily).
+
+Judgment must not know which backend is active.
+
+## ID reservation
+
+| Band | Owner |
+|------|-------|
+| 884100000–884199999 | Arcane Dominion |
+| 884210001 | Arcane World Builder preview |
+| 884210501 | Judgment Pass Judgment option |
+| **884212000–884212109** | **ArcaneRuntime native dramas** |
+
+## Build
+
+```powershell
+.\Build.ps1
+```
+
+Requires a local Tale of Immortal + MelonLoader 0.5.4 install; `ArcaneRuntime.csproj` points at `MelonLoader\Managed`.
+
+## Melon
+
+`MelonPriority(-100)`. Consumers should declare `[assembly: MelonAdditionalDependencies("ArcaneRuntime")]` — no `Assembly.LoadFrom`.
+
+## Credits
+
+- **Fouru** — author of [Fouru's ModLib](https://github.com/4azuo/GuiGuBaHuang-ModLib) and [Taoist](https://github.com/4azuo/GuiGuBaHuang-Taoist). The **0.1.7** release incorporates his review: backend settle when ModLib APIs are missing, drop per-frame `PumpDramaQueue`, and hug `TitleModHelper` for the title tip. Optional ModLib drama backend / BattleEnd hold are his surfaces; ArcaneRuntime soft-reflects them and stays usable alone.
+- Tale of Immortal / 鬼谷八荒 — game by GuGuGuGu Games.
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
