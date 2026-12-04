@@ -26,24 +26,23 @@ namespace ArcaneRuntime
             if (Resolved) return;
             _settleFrames++;
             ScanAssemblies();
-            // Prefer ModLib only once ModLib.dll is loaded *and* drama APIs exist (2.3.10+).
-            if (HasModLib && ModLibDramaApisPresent())
+            // Prefer ModLib only once ModLib.dll is actually loaded. Do not assume from folder presence.
+            if (HasModLib)
             {
-                PreferredBackend = DramaBackendKind.ModLib;
-                Resolved = true;
-                MelonLogger.Msg("[ArcaneRuntime] Backend resolved: ModLib (compatible APIs found).");
-                return;
+                if (ModLibDramaApisPresent())
+                {
+                    PreferredBackend = DramaBackendKind.ModLib;
+                    Resolved = true;
+                    MelonLogger.Msg("[ArcaneRuntime] Backend resolved: ModLib (compatible APIs found).");
+                    return;
+                }
             }
-            // After settle: Native if ModLib absent OR loaded but too old / missing drama APIs
-            // (otherwise ScanAssemblies would run forever — thanks Fouru).
-            if (_settleFrames >= SettleFrames)
+            // After settle window with no ModLib → Native for sure.
+            if (_settleFrames >= SettleFrames && !HasModLib)
             {
                 PreferredBackend = DramaBackendKind.Native;
                 Resolved = true;
-                if (HasModLib)
-                    MelonLogger.Msg("[ArcaneRuntime] Backend resolved: Native (ModLib present but drama APIs missing — need ModLib ≥ 2.3.10).");
-                else
-                    MelonLogger.Msg("[ArcaneRuntime] Backend resolved: Native (ModLib absent after settle).");
+                MelonLogger.Msg("[ArcaneRuntime] Backend resolved: Native (ModLib absent after settle).");
             }
         }
 
@@ -124,11 +123,8 @@ namespace ArcaneRuntime
             catch { return false; }
         }
 
-        /// <summary>
-        /// Native BattleEnd hold when we chose the Native drama backend (ModLib absent *or*
-        /// old ModLib without compatible drama/hold APIs).
-        /// </summary>
+        /// <summary>Standalone BattleEnd hold allowed only after ModLib confirmed absent.</summary>
         public static bool MayInstallNativeBattleHold =>
-            Resolved && PreferredBackend == DramaBackendKind.Native;
+            Resolved && PreferredBackend == DramaBackendKind.Native && !HasModLib;
     }
 }

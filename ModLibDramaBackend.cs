@@ -18,6 +18,7 @@ namespace ArcaneRuntime
         static MethodInfo _openDrama2;
         static MethodInfo _asContinuation;
         static MethodInfo _isDramaBusy;
+        static MethodInfo _pump;
         static bool _bound;
         static bool _bindFailed;
 
@@ -47,6 +48,7 @@ namespace ArcaneRuntime
                 _asContinuation = _dramaHelper.GetMethod("AsContinuation", BindingFlags.Public | BindingFlags.Static);
                 _isDramaBusy = _dramaHelper.GetMethods(BindingFlags.Public | BindingFlags.Static)
                     .FirstOrDefault(m => m.Name == "IsDramaBusy" && m.GetParameters().Length == 0);
+                _pump = _dramaHelper.GetMethod("PumpDramaQueue", BindingFlags.Public | BindingFlags.Static);
                 if (_openDrama2 == null || _asContinuation == null || _isDramaBusy == null)
                 {
                     _bindFailed = true;
@@ -109,8 +111,9 @@ namespace ArcaneRuntime
 
         public void Pump()
         {
-            // ModLib already pumps DramaHelper every ~500 ms (and UpdateBattleHold).
-            // Do not Invoke PumpDramaQueue every Melon OnUpdate — wasted reflection (Fouru).
+            if (_pump == null) return;
+            try { _pump.Invoke(null, null); }
+            catch { }
         }
 
         public int OptionIndex(ConfDramaOptionsItem opt)

@@ -2,6 +2,25 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.13] — 2026-12-04
+
+### Fixed
+- Title credit with ModLib present: restore **`TitleModHelper.AddModButton`** (bottom row next to Taoist/Dao). Native DLC-tip clone was logging “ready” but sitting where players don’t look / off ultrawide. Retry AddModButton during late ModMain attach.
+
+## [0.1.12] — 2026-12-04
+
+### Fixed
+- Title credit on Local/Workshop late LoadDll: `UILogin.Init` already ran, so the badge never appeared until a full login re-open. `TryAttachToOpenLogin` after ModMain start.
+
+## [0.1.11] — 2026-12-04
+
+### Added
+- Official **`ArcaneRuntime.ModMain`** / **`MOD_4Vv0iN.ModMain`** so Local GGBH LoadDll starts Runtime after Melon `Core.Start`.
+- Restored source for `ResolveGenderedPair` + `ExemptTaoistTownLaw` (were in 0.1.10 binary only).
+
+### Notes
+- Local pack: publish as `MOD_4Vv0iN.dll`, `modNamespace=MOD_4Vv0iN`. Re-Upload Workshop after Sync when publishing.
+
 ## [0.1.10] — 2026-12-02
 
 ### Added

@@ -31,7 +31,6 @@ namespace ArcaneRuntime
             return KeyExists(key) ? key : "0";
         }
 
-        /// <summary>Legacy: _f / _m follow NPC sex only (older single-axis arts).</summary>
         public static string ResolveGendered(string baseKey, int sex)
         {
             if (string.IsNullOrEmpty(baseKey)) return "0";
@@ -42,9 +41,8 @@ namespace ArcaneRuntime
         }
 
         /// <summary>
-        /// Pair keys: {base}_{player}{npc} with m/f (e.g. aj_demand_submission_ff).
-        /// Legacy _f = male victor + female NPC; _m = male victor + male NPC.
-        /// Female players must not fall back to those male-victor panels.
+        /// Pair key <c>{base}_{playerSexChar}{npcSexChar}</c> with f/m (sex 2 = female).
+        /// Falls back to legacy male-victor <c>_f</c>/<c>_m</c> on NPC axis, then bare base.
         /// </summary>
         public static string ResolveGenderedPair(string baseKey, int playerSex, int npcSex)
         {
@@ -53,14 +51,11 @@ namespace ArcaneRuntime
             char n = npcSex == 2 ? 'f' : 'm';
             string pair = baseKey + "_" + p + n;
             if (KeyExists(pair)) return pair;
-
-            // Male player: legacy NPC-axis files match male victor compositions.
             if (p == 'm')
             {
                 string legacy = baseKey + (n == 'f' ? "_f" : "_m");
                 if (KeyExists(legacy)) return legacy;
             }
-
             if (KeyExists(baseKey)) return baseKey;
             return "0";
         }

@@ -9,8 +9,8 @@ namespace ArcaneRuntime
         public const int HonorDungeonId = 11;
 
         /// <summary>
-        /// Soft-reflect Taoist 6.5+ <c>BattleEvent.TownLawExempt</c> so mod-started fights
-        /// do not pull town/sect guards. No-op when Taoist is absent.
+        /// Soft-exempt Taoist town-law for mod-started fights when Taoist is present.
+        /// Reflects <c>MOD_nE7UL2.Mod.BattleEvent.TownLawExempt</c>; no-ops if missing.
         /// </summary>
         public static void ExemptTaoistTownLaw()
         {
@@ -18,7 +18,7 @@ namespace ArcaneRuntime
             {
                 var t = ArcaneCompat.FindType("MOD_nE7UL2.Mod.BattleEvent");
                 if (t == null) return;
-                var prop = t.GetProperty("TownLawExempt", BindingFlags.Public | BindingFlags.Static);
+                var prop = t.GetProperty("TownLawExempt", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
                 if (prop == null || !prop.CanWrite) return;
                 prop.SetValue(null, true);
                 MelonLogger.Msg("[ArcaneRuntime] Taoist TownLawExempt=true (mod-started fight).");

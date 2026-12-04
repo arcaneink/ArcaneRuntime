@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.10", "Arcane")]
+[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.13", "Arcane")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonPriority(-100)]
 
@@ -11,35 +11,25 @@ namespace ArcaneRuntime
     /// <summary>
     /// Lightweight shared Melon framework for Arcane content mods.
     /// Dual drama backends (Native / ModLib); BattleEnd hold only when ModLib absent.
-    /// Serves Arcane drama sprites from Mods\ArcaneDramaArt (no separate DramaArt Melon).
     /// </summary>
     public sealed class RuntimeMod : MelonMod
     {
-        public const string Version = "0.1.10";
+        public const string Version = "0.1.13";
+        static readonly object Gate = new object();
         static HarmonyLib.Harmony _harmony;
         static string _lastSaveId;
+        static bool _started;
 
         public override void OnApplicationStart()
         {
-            try
-            {
-                _harmony = new HarmonyLib.Harmony("arcane.runtime");
-                ArcaneDramaSprites.BindHarmony(_harmony);
-                ArcaneBattleEndHold.BindHarmony(_harmony);
-                ArcaneTitleCredit.BindHarmony(_harmony);
-                MelonLogger.Msg($"[ArcaneRuntime] v{Version} starting — backend settles after ModLib discovery window.");
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error("[ArcaneRuntime] Startup failed: " + ex);
-            }
+            StartFromHost("Melon");
         }
 
         public override void OnUpdate()
         {
+            if (!_started) return;
             try
             {
-                // Idle-cheap: TickResolve is cheap until Resolved; Pump no-ops without work.
                 ArcaneDrama.Pump();
                 ArcaneTitleCredit.Tick();
                 WatchSaveIdentity();
@@ -49,11 +39,54 @@ namespace ArcaneRuntime
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName)
         {
+            if (!_started) return;
             if (string.Equals(sceneName, "MainMenu", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(sceneName, "Login", StringComparison.OrdinalIgnoreCase))
             {
                 ArcaneDrama.AbandonAll("title-or-login");
                 _lastSaveId = null;
+            }
+        }
+
+        public override void OnApplicationQuit()
+        {
+            StopFromHost("MelonQuit");
+        }
+
+        /// <summary>Idempotent start for Melon Mods\ path and Workshop ModMain.Init.</summary>
+        public static void StartFromHost(string host)
+        {
+            lock (Gate)
+            {
+                if (_started) return;
+                try
+                {
+                    _harmony = new HarmonyLib.Harmony("arcane.runtime");
+                    ArcaneBattleEndHold.BindHarmony(_harmony);
+                    ArcaneTitleCredit.BindHarmony(_harmony); // also late-attaches if Login is already open
+                    _started = true;
+                    MelonLogger.Msg("[ArcaneRuntime] v" + Version + " [" + host + "] starting — backend settles after ModLib discovery window.");
+                    // Second pass: UILogin may finish constructing a frame after ModMain.Init.
+                    ArcaneTitleCredit.TryAttachToOpenLogin();
+                }
+                catch (Exception ex)
+                {
+                    MelonLogger.Error("[ArcaneRuntime] Startup failed (" + host + "): " + ex);
+                }
+            }
+        }
+
+        public static void StopFromHost(string host)
+        {
+            lock (Gate)
+            {
+                if (!_started) return;
+                try { ArcaneDrama.AbandonAll("stop:" + host); } catch { }
+                try { _harmony?.UnpatchSelf(); } catch { }
+                _harmony = null;
+                _started = false;
+                _lastSaveId = null;
+                MelonLogger.Msg("[ArcaneRuntime] Stopped (" + host + ").");
             }
         }
 
