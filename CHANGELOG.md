@@ -2,6 +2,16 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.16] — 2026-12-08
+
+### Fixed
+- **Martial delete leaves equip slots:** Harmony on `UnitActionMartialDel.OnCreate` / `DataUnit.UnitInfoData.DelActionMartial` unequips and clears stale `abilitys[]` sole IDs so vanilla Del no longer leaves ghost slots after deleting a martial.
+
+## [0.1.15] — 2026-12-08
+
+### Fixed
+- **Feedback `OnEndCall` NRE:** Prefix on `UnitActionFeedbackBase.OnEndCall` fills a null `subLogs` list before native (and CMP Social) run, so mid-WORLD_RUN feedback cannot stick `mIsRunning` from a null-ref. Installed once at MelonPriority −100 for all Arcane consumers.
+
 ## [0.1.13] — 2026-12-04
 
 ### Fixed

@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.13", "Arcane")]
+[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.16", "Arcane")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonPriority(-100)]
 
@@ -14,7 +14,7 @@ namespace ArcaneRuntime
     /// </summary>
     public sealed class RuntimeMod : MelonMod
     {
-        public const string Version = "0.1.13";
+        public const string Version = "0.1.16";
         static readonly object Gate = new object();
         static HarmonyLib.Harmony _harmony;
         static string _lastSaveId;
@@ -64,6 +64,10 @@ namespace ArcaneRuntime
                     _harmony = new HarmonyLib.Harmony("arcane.runtime");
                     ArcaneBattleEndHold.BindHarmony(_harmony);
                     ArcaneTitleCredit.BindHarmony(_harmony); // also late-attaches if Login is already open
+                    try { ArcaneFeedbackEndCallGuard.Install(_harmony); }
+                    catch (Exception ex) { MelonLogger.Warning("[ArcaneRuntime] Feedback guard: " + ex.Message); }
+                    try { ArcaneMartialDelSlotGuard.Install(_harmony); }
+                    catch (Exception ex) { MelonLogger.Warning("[ArcaneRuntime] MartialDel slot guard: " + ex.Message); }
                     _started = true;
                     MelonLogger.Msg("[ArcaneRuntime] v" + Version + " [" + host + "] starting — backend settles after ModLib discovery window.");
                     // Second pass: UILogin may finish constructing a frame after ModMain.Init.
