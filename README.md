@@ -1,14 +1,14 @@
-# Arcane Runtime v0.1.16
+# Arcane Runtime v0.1.22
 
 Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / Tale of Immortal**. **Not a ModLib clone.**
 
 - Repo: https://github.com/arcaneink/ArcaneRuntime  
 - Releases: https://github.com/arcaneink/ArcaneRuntime/releases  
 - Changelog: [CHANGELOG.md](CHANGELOG.md)  
-- Login tip: with ModLib, **`TitleModHelper.AddModButton`** in the same bottom row as Taoist / Dao (`Arcane Runtime x.y.z`); without ModLib, a DLC-tip clone. Click opens this page. Late Local/Workshop LoadDll also attaches via `TryAttachToOpenLogin`.
+- Login tip: native **`ArcaneTitleButtons`** bottom row (`Arcane Runtime x.y.z`) — works with or without Fouru ModLib. Click opens this page. Late Local/Workshop LoadDll also attaches via `TryAttachToOpenLogin`.
 - **Workshop:** https://steamcommunity.com/sharedfiles/filedetails/?id=3849703695 (SoleID `4Vv0iN`). Cookbook: `ArcaneIngameModding\ModProject_4Vv0iN\WORKSHOP_RUNTIME.md`. Everyday Local: `Sync-LocalModExport.ps1 -SoleID 4Vv0iN`.
 - **Drama art:** Runtime loads `Mods\ArcaneDramaArt\<key>.png|jpg` via `GetSpriteBigTex`. **No Arcane Drama Art Melon** (deprecated). No F7 / no M-map swaps.
-- **World-run guards (0.1.15+):** Feedback `OnEndCall` null `subLogs`; martial Del slot scrub (0.1.16).
+- **World-run guards:** Feedback `OnEndCall` null `subLogs` (0.1.15+). Martial Del equip-slot scrub was removed in **0.1.21** (Dao forge junk, not a vanilla Del rewrite).
 - **Local Melon pack:** publish as `MOD_4Vv0iN.dll` with `modNamespace=MOD_4Vv0iN` and `MOD_4Vv0iN.ModMain` (GGBH late LoadDll).
 
 **Standing rule:** new functionality → individual mods; reusable infrastructure → here. Keep this API small, versioned, and backward-compatible. Do not expand Runtime opportunistically. **Both drama backends must be verified in-game** before other narrative mods depend on this foundation.

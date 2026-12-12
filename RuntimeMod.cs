@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.16", "Arcane")]
+[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.22", "Arcane")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonPriority(-100)]
 
@@ -11,10 +11,13 @@ namespace ArcaneRuntime
     /// <summary>
     /// Lightweight shared Melon framework for Arcane content mods.
     /// Dual drama backends (Native / ModLib); BattleEnd hold only when ModLib absent.
+    /// Title chrome is native (ArcaneTitleButtons) — does not require Fouru ModLib.
+    /// Guards must only touch proven broken paths — never blanket-mutate working vanilla.
+    /// MartialDel equip-slot scrub removed (0.1.21): owner — Dao/junk slots, not a vanilla Del hole to rewrite.
     /// </summary>
     public sealed class RuntimeMod : MelonMod
     {
-        public const string Version = "0.1.16";
+        public const string Version = "0.1.22";
         static readonly object Gate = new object();
         static HarmonyLib.Harmony _harmony;
         static string _lastSaveId;
@@ -66,8 +69,6 @@ namespace ArcaneRuntime
                     ArcaneTitleCredit.BindHarmony(_harmony); // also late-attaches if Login is already open
                     try { ArcaneFeedbackEndCallGuard.Install(_harmony); }
                     catch (Exception ex) { MelonLogger.Warning("[ArcaneRuntime] Feedback guard: " + ex.Message); }
-                    try { ArcaneMartialDelSlotGuard.Install(_harmony); }
-                    catch (Exception ex) { MelonLogger.Warning("[ArcaneRuntime] MartialDel slot guard: " + ex.Message); }
                     _started = true;
                     MelonLogger.Msg("[ArcaneRuntime] v" + Version + " [" + host + "] starting — backend settles after ModLib discovery window.");
                     // Second pass: UILogin may finish constructing a frame after ModMain.Init.
