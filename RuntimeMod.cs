@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.22", "Arcane")]
+[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.23", "Arcane")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonPriority(-100)]
 
@@ -12,12 +12,13 @@ namespace ArcaneRuntime
     /// Lightweight shared Melon framework for Arcane content mods.
     /// Dual drama backends (Native / ModLib); BattleEnd hold only when ModLib absent.
     /// Title chrome is native (ArcaneTitleButtons) — does not require Fouru ModLib.
+    /// Custom music beds via <see cref="ArcaneMusic"/> (Mods\ArcaneMusic).
     /// Guards must only touch proven broken paths — never blanket-mutate working vanilla.
     /// MartialDel equip-slot scrub removed (0.1.21): owner — Dao/junk slots, not a vanilla Del hole to rewrite.
     /// </summary>
     public sealed class RuntimeMod : MelonMod
     {
-        public const string Version = "0.1.22";
+        public const string Version = "0.1.23";
         static readonly object Gate = new object();
         static HarmonyLib.Harmony _harmony;
         static string _lastSaveId;
@@ -35,6 +36,7 @@ namespace ArcaneRuntime
             {
                 ArcaneDrama.Pump();
                 ArcaneTitleCredit.Tick();
+                ArcaneMusic.Tick();
                 WatchSaveIdentity();
             }
             catch { }
@@ -47,6 +49,7 @@ namespace ArcaneRuntime
                 string.Equals(sceneName, "Login", StringComparison.OrdinalIgnoreCase))
             {
                 ArcaneDrama.AbandonAll("title-or-login");
+                ArcaneMusic.Abandon("title-or-login");
                 _lastSaveId = null;
             }
         }
@@ -87,6 +90,7 @@ namespace ArcaneRuntime
             {
                 if (!_started) return;
                 try { ArcaneDrama.AbandonAll("stop:" + host); } catch { }
+                try { ArcaneMusic.Abandon("stop:" + host); } catch { }
                 try { _harmony?.UnpatchSelf(); } catch { }
                 _harmony = null;
                 _started = false;
@@ -102,7 +106,10 @@ namespace ArcaneRuntime
                 string id = ArcaneGame.CurrentSaveId();
                 if (string.IsNullOrEmpty(id)) return;
                 if (_lastSaveId != null && _lastSaveId != id)
+                {
                     ArcaneDrama.AbandonAll("save-changed");
+                    ArcaneMusic.Abandon("save-changed");
+                }
                 _lastSaveId = id;
             }
             catch { }

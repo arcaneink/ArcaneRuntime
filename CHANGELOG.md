@@ -2,6 +2,14 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.23] — 2026-12-12
+
+### Added
+- **`ArcaneMusic`:** custom looping BGM beds from `Mods\ArcaneMusic\<key>.wav` (PCM WAV). `PlayBed` fades out the active game track, plays the bed under the player’s BG volume, and `StopBed` restores the previous game BGM. No Fatury / FlexiX / Phoenix dependency — Melon + native `SoundsMgr` / `ModTool.LoadWavInFile` only.
+
+### Notes
+- Content mods (e.g. Dynasty Su Qin Moments) own when to call Play/Stop. Runtime does not auto-cue scenes.
+
 ## [0.1.22] — 2026-12-12
 
 ### Changed
