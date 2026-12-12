@@ -2,10 +2,23 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.22] — 2026-12-12
+
+### Changed
+- **Login title credit is native-only:** new `ArcaneTitleButtons` draws a bottom-centered button row by cloning vanilla `btnPaperChange` (same layout idea as ModLib’s row). Title credit no longer calls `TitleModHelper.AddModButton`, so the tip still appears when Fouru ModLib is disabled or absent. When ModLib’s row is also present, Arcane sits slightly above it (`BottomShareAboveModLib`).
+
+### Notes
+- Feedback `OnEndCall` null-`subLogs` guard remains (0.1.15+). MartialDel scrub stays removed (0.1.21).
+
+## [0.1.21] — 2026-12-08
+
+### Removed
+- **MartialDel equip-slot scrub** (`ArcaneMartialDelSlotGuard`). Owner: junk slots were Dao forge, not a vanilla Del rewrite. Leave vanilla Del alone.
+
 ## [0.1.16] — 2026-12-08
 
 ### Fixed
-- **Martial delete leaves equip slots:** Harmony on `UnitActionMartialDel.OnCreate` / `DataUnit.UnitInfoData.DelActionMartial` unequips and clears stale `abilitys[]` sole IDs so vanilla Del no longer leaves ghost slots after deleting a martial.
+- **Martial delete leaves equip slots:** *(superseded / removed in 0.1.21)* Harmony on `UnitActionMartialDel.OnCreate` / `DelActionMartial`.
 
 ## [0.1.15] — 2026-12-08
 
