@@ -9,9 +9,14 @@ namespace ArcaneRuntime
 {
     /// <summary>
     /// Custom background music beds for Arcane content mods — no Fatury / FlexiX / Phoenix.
-    /// Files live under <c>Mods\ArcaneMusic\&lt;key&gt;.wav</c> (PCM WAV). Callers own when to
-    /// start/stop; Runtime fades out the active game BGM, plays the bed looping, then restores
-    /// the previous game track on <see cref="StopBed"/>.
+    /// Search order (first hit wins), PCM <c>.wav</c>:
+    /// <list type="number">
+    /// <item><c>Mods\ArcaneMusic\&lt;key&gt;.wav</c> (shared)</item>
+    /// <item><c>Mods\ArcaneDynasty\content\music\&lt;key&gt;.wav</c> (Dynasty Activate payload)</item>
+    /// <item><c>Mods\ArcaneDynasty\music\&lt;key&gt;.wav</c></item>
+    /// </list>
+    /// Callers own when to start/stop; Runtime fades out the active game BGM, plays the bed
+    /// looping, then restores the previous game track on <see cref="StopBed"/>.
     /// </summary>
     public static class ArcaneMusic
     {
@@ -33,8 +38,17 @@ namespace ArcaneRuntime
         static float _desiredVolume = 1f;
         static Action _pendingAfterFadeOut;
 
+        /// <summary>Shared Melon drop folder (optional overrides / shared beds).</summary>
         public static string MusicRoot =>
             Path.Combine(MelonUtils.GameDirectory ?? "", "Mods", "ArcaneMusic");
+
+        /// <summary>Dynasty Activate content payload music folder.</summary>
+        public static string DynastyContentMusicRoot =>
+            Path.Combine(MelonUtils.GameDirectory ?? "", "Mods", "ArcaneDynasty", "content", "music");
+
+        /// <summary>Dynasty sidecars next to the Melon DLL.</summary>
+        public static string DynastyMusicRoot =>
+            Path.Combine(MelonUtils.GameDirectory ?? "", "Mods", "ArcaneDynasty", "music");
 
         public static bool IsPlaying
         {
@@ -52,27 +66,37 @@ namespace ArcaneRuntime
 
         public static bool Exists(string key) => !string.IsNullOrEmpty(ResolvePath(key));
 
+        /// <summary>Ordered roots Runtime searches for <c>&lt;key&gt;.wav</c>.</summary>
+        public static IEnumerable<string> SearchRoots()
+        {
+            yield return MusicRoot;
+            yield return DynastyContentMusicRoot;
+            yield return DynastyMusicRoot;
+        }
+
         public static string ResolvePath(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
             try
             {
-                string root = MusicRoot;
-                if (string.IsNullOrEmpty(root)) return null;
                 string flat = key.Replace('\\', '/').Replace('/', '_');
-                foreach (var name in new[] { key, flat, Path.GetFileName(key) })
+                var names = new[] { key, flat, Path.GetFileName(key) };
+                foreach (var root in SearchRoots())
                 {
-                    if (string.IsNullOrEmpty(name)) continue;
-                    foreach (var ext in WavExts)
+                    if (string.IsNullOrEmpty(root)) continue;
+                    foreach (var name in names)
                     {
-                        string path = Path.Combine(root, name + ext);
-                        if (File.Exists(path)) return path;
+                        if (string.IsNullOrEmpty(name)) continue;
+                        foreach (var ext in WavExts)
+                        {
+                            string path = Path.Combine(root, name + ext);
+                            if (File.Exists(path)) return path;
+                        }
+                        string direct = Path.Combine(root, name);
+                        if (File.Exists(direct) &&
+                            direct.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                            return direct;
                     }
-                    // Allow callers to pass a path that already includes .wav
-                    string direct = Path.Combine(root, name);
-                    if (File.Exists(direct) &&
-                        direct.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
-                        return direct;
                 }
             }
             catch { }
@@ -80,8 +104,8 @@ namespace ArcaneRuntime
         }
 
         /// <summary>
-        /// Fade out the current game BGM and play <paramref name="key"/> from
-        /// <c>Mods\ArcaneMusic</c> on loop. Returns false if the file is missing or load fails.
+        /// Fade out the current game BGM and play <paramref name="key"/> on loop
+        /// (see class remarks for search paths). Returns false if missing or load fails.
         /// </summary>
         public static bool PlayBed(string key, float fadeOutSeconds = 1f, bool loop = true,
             bool restorePreviousOnStop = true)
@@ -90,7 +114,9 @@ namespace ArcaneRuntime
             string path = ResolvePath(key);
             if (path == null)
             {
-                MelonLogger.Warning("[ArcaneRuntime] Music miss: Mods/ArcaneMusic/" + key + ".wav");
+                MelonLogger.Warning(
+                    "[ArcaneRuntime] Music miss: " + key +
+                    ".wav (checked ArcaneMusic/, ArcaneDynasty/content/music/, ArcaneDynasty/music/)");
                 return false;
             }
 

@@ -16,6 +16,9 @@ namespace ArcaneRuntime.Tests
             fail += Expect("Honor dungeon 11", File.ReadAllText(Path.Combine(runtimeRoot, "ArcaneBattle.cs")).Contains("HonorDungeonId = 11"));
             fail += Expect("ArcaneMusic PlayBed", File.ReadAllText(Path.Combine(runtimeRoot, "ArcaneMusic.cs")).Contains("PlayBed"));
             fail += Expect("ArcaneMusic Mods folder", File.ReadAllText(Path.Combine(runtimeRoot, "ArcaneMusic.cs")).Contains("ArcaneMusic"));
+            fail += Expect("ArcaneMusic Dynasty content path",
+                File.ReadAllText(Path.Combine(runtimeRoot, "ArcaneMusic.cs")).Contains("content\", \"music\"")
+                || File.ReadAllText(Path.Combine(runtimeRoot, "ArcaneMusic.cs")).Contains("DynastyContentMusicRoot"));
             return fail;
         }
 

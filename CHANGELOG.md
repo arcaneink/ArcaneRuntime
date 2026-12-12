@@ -2,6 +2,11 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.24] — 2026-12-12
+
+### Changed
+- **`ArcaneMusic` search paths:** also resolves Dynasty beds from `Mods\ArcaneDynasty\content\music\<key>.wav` (Activate payload) and `Mods\ArcaneDynasty\music\<key>.wav`, after the shared `Mods\ArcaneMusic\` folder.
+
 ## [0.1.23] — 2026-12-12
 
 ### Added

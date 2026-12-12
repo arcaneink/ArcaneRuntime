@@ -1,4 +1,4 @@
-# Arcane Runtime v0.1.23
+# Arcane Runtime v0.1.24
 
 Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / Tale of Immortal**. **Not a ModLib clone.**
 
@@ -8,7 +8,7 @@ Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / 
 - Login tip: native **`ArcaneTitleButtons`** bottom row (`Arcane Runtime x.y.z`) — works with or without Fouru ModLib. Click opens this page. Late Local/Workshop LoadDll also attaches via `TryAttachToOpenLogin`.
 - **Workshop:** https://steamcommunity.com/sharedfiles/filedetails/?id=3849703695 (SoleID `4Vv0iN`). Cookbook: `ArcaneIngameModding\ModProject_4Vv0iN\WORKSHOP_RUNTIME.md`. Everyday Local: `Sync-LocalModExport.ps1 -SoleID 4Vv0iN`.
 - **Drama art:** Runtime loads `Mods\ArcaneDramaArt\<key>.png|jpg` via `GetSpriteBigTex`. **No Arcane Drama Art Melon** (deprecated). No F7 / no M-map swaps.
-- **Custom music:** `ArcaneMusic` plays looping beds from `Mods\ArcaneMusic\<key>.wav` (PCM). Fades out / restores game BGM. No third-party audio frameworks.
+- **Custom music:** `ArcaneMusic` plays looping beds (PCM `.wav`). Search: `Mods\ArcaneMusic\` → `Mods\ArcaneDynasty\content\music\` → `Mods\ArcaneDynasty\music\`. Fades out / restores game BGM. No third-party audio frameworks.
 - **World-run guards:** Feedback `OnEndCall` null `subLogs` (0.1.15+). Martial Del equip-slot scrub was removed in **0.1.21** (Dao forge junk, not a vanilla Del rewrite).
 - **Local Melon pack:** publish as `MOD_4Vv0iN.dll` with `modNamespace=MOD_4Vv0iN` and `MOD_4Vv0iN.ModMain` (GGBH late LoadDll).
 
@@ -30,7 +30,8 @@ Lightweight shared Melon framework for Arcane content mods for **鬼谷八荒 / 
 ### ArcaneMusic (quick use)
 
 ```csharp
-// Place Mods/ArcaneMusic/suqin_evening.wav (PCM 16-bit WAV)
+// Preferred for Dynasty: ship under content/music/ (Activate → Mods/ArcaneDynasty/content/music/)
+// Also accepted: Mods/ArcaneMusic/<key>.wav  or  Mods/ArcaneDynasty/music/<key>.wav
 ArcaneMusic.PlayBed("suqin_evening");           // fade out game BGM, loop custom
 // … scene ends …
 ArcaneMusic.StopBed();                          // stop bed, PlayBG previous game track
