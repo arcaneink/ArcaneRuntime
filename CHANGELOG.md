@@ -2,6 +2,12 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.29] — 2026-12-15
+
+### Fixed
+- `RestoreGameBg`: do not report success when `g.sounds` is null.
+- Dispose locally created `UnityWebRequest` if handler setup / `SendWebRequest` fails before pending ownership.
+
 ## [0.1.28] — 2026-12-15
 
 ### Production finalization (Ogg primary)

@@ -394,6 +394,7 @@ namespace ArcaneRuntime
                 return StartBedWithClip(key, cached, fadeOutSeconds, loop, restore, cacheKey, "ogg");
             }
 
+            UnityWebRequest req = null;
             try
             {
                 CancelPendingOgg("new ogg bed");
@@ -404,7 +405,7 @@ namespace ArcaneRuntime
                     return false;
                 }
 
-                var req = UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS);
+                req = UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS);
                 if (req == null)
                 {
                     MelonLogger.Warning("[ArcaneRuntime] GetAudioClip returned null for Ogg: " + cacheKey);
@@ -423,6 +424,14 @@ namespace ArcaneRuntime
                 catch { }
 
                 var op = req.SendWebRequest();
+                if (op == null)
+                {
+                    MelonLogger.Warning("[ArcaneRuntime] Music Ogg SendWebRequest returned null: " + cacheKey);
+                    try { req.Dispose(); } catch { }
+                    req = null;
+                    return false;
+                }
+
                 lock (Gate)
                 {
                     _oggReq = req;
@@ -434,6 +443,7 @@ namespace ArcaneRuntime
                     _oggPendingRestore = restore;
                     _oggStartedAt = Time.realtimeSinceStartup;
                 }
+                req = null; // ownership transferred to pending state
 
                 MelonLogger.Msg("[ArcaneRuntime] Music Ogg decode queued: " + key + " (" + cacheKey + ")");
                 return true;
@@ -441,6 +451,11 @@ namespace ArcaneRuntime
             catch (Exception ex)
             {
                 MelonLogger.Warning("[ArcaneRuntime] Music Ogg begin failed: " + ex.Message);
+                if (req != null)
+                {
+                    try { req.Abort(); } catch { }
+                    try { req.Dispose(); } catch { }
+                }
                 CancelPendingOgg("begin failed");
                 return false;
             }
@@ -785,7 +800,14 @@ namespace ArcaneRuntime
             }
             try
             {
-                g.sounds?.PlayBG(name, true, true);
+                var sounds = g.sounds;
+                if (sounds == null)
+                {
+                    MelonLogger.Warning("[ArcaneRuntime] Music restore failed (" + name +
+                                        "): g.sounds is null.");
+                    return;
+                }
+                sounds.PlayBG(name, true, true);
                 _lastRestoreSucceeded = true;
                 MelonLogger.Msg("[ArcaneRuntime] Music restored game BG: " + name);
             }
