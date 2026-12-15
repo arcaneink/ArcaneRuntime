@@ -10,18 +10,22 @@ namespace ArcaneRuntime
 {
     /// <summary>
     /// Custom background music beds for Arcane content mods — no Fatury / FlexiX / Phoenix.
-/// Search order (first hit wins). For each key, <c>.ogg</c> is preferred when present, then <c>.wav</c>:
-/// <list type="number">
-/// <item><c>Mods\ArcaneMusic\&lt;key&gt;.(ogg|wav)</c> (shared)</item>
-/// <item><c>Mods\ArcaneRuntime\content\music\&lt;key&gt;.(ogg|wav)</c> (Runtime fixtures)</item>
-/// <item><c>Mods\ArcaneDynasty\content\music\&lt;key&gt;.(ogg|wav)</c> (Dynasty Activate payload)</item>
-/// <item><c>Mods\ArcaneDynasty\music\&lt;key&gt;.(ogg|wav)</c></item>
-/// </list>
-    /// WAV loads synchronously via ModTool / ModMgr / managed PCM decode.
-    /// Ogg Vorbis loads via Unity <see cref="UnityWebRequestMultimedia.GetAudioClip"/> +
+    /// <para><b>Ogg Vorbis is the primary format</b> for all future Arcane projects.
+    /// WAV remains supported for legacy consumers only (no automatic Ogg→WAV fallback;
+    /// do not ship duplicate Ogg+WAV for the same key).</para>
+    /// Search order (first hit wins). For each key, <c>.ogg</c> is preferred when present, then <c>.wav</c>:
+    /// <list type="number">
+    /// <item><c>Mods\ArcaneMusic\&lt;key&gt;.(ogg|wav)</c> (shared)</item>
+    /// <item><c>Mods\ArcaneRuntime\content\music\&lt;key&gt;.(ogg|wav)</c></item>
+    /// <item><c>Mods\ArcaneDynasty\content\music\&lt;key&gt;.(ogg|wav)</c> (Dynasty Activate payload)</item>
+    /// <item><c>Mods\ArcaneDynasty\music\&lt;key&gt;.(ogg|wav)</c></item>
+    /// </list>
+    /// Ogg loads via Unity <see cref="UnityWebRequestMultimedia.GetAudioClip"/> +
     /// <see cref="AudioType.OGGVORBIS"/> (async across frames — no third-party decoder).
+    /// WAV loads synchronously via ModTool / ModMgr / managed PCM decode.
+    /// Clip cache is keyed by <b>canonical absolute asset path</b> (format-safe).
     /// Callers own when to start/stop; Runtime fades out the active game BGM, plays the bed
-    /// looping, then restores the previous game track on <see cref="StopBed"/>.
+    /// looping, then restores the previous game track on <see cref="StopBed"/> when one was captured.
     /// </summary>
     public static class ArcaneMusic
     {
@@ -29,6 +33,7 @@ namespace ArcaneRuntime
         const string ClipKeyPrefix = "arcane_music_";
         static readonly string[] AudioExts = { ".ogg", ".OGG", ".wav", ".WAV" };
 
+        /// <summary>Cache identity = canonical absolute path (not logical key).</summary>
         static readonly Dictionary<string, AudioClip> ClipCache =
             new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
 
@@ -186,8 +191,16 @@ namespace ArcaneRuntime
         /// </summary>
         public static string ResolvePath(string key) => ResolvePath(key, wavOnly: false);
 
-        /// <summary>Resolve a matching <c>.wav</c> only (for Ogg decode fallback / cross-format tests).</summary>
+        /// <summary>Resolve a matching <c>.wav</c> only (legacy / diagnostics).</summary>
         public static string ResolveWavPath(string key) => ResolvePath(key, wavOnly: true);
+
+        /// <summary>Canonical absolute path for cache identity and logging.</summary>
+        public static string CanonicalAssetPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            try { return Path.GetFullPath(path); }
+            catch { return path; }
+        }
 
         static string ResolvePath(string key, bool wavOnly)
         {
@@ -237,7 +250,7 @@ namespace ArcaneRuntime
         /// Fade out the current game BGM and play <paramref name="key"/> on loop
         /// (see class remarks for search paths). Returns false if missing or load fails.
         /// Ogg beds return true when the decode is <b>accepted</b> (may become audible one+ frames later).
-        /// If Ogg decode later fails and a matching WAV exists, Runtime falls back to WAV automatically.
+        /// Ogg decode failure does <b>not</b> fall back to WAV — ship one format per key.
         /// </summary>
         public static bool PlayBed(string key, float fadeOutSeconds = 1f, bool loop = true,
             bool restorePreviousOnStop = true)
@@ -248,9 +261,11 @@ namespace ArcaneRuntime
             {
                 MelonLogger.Warning(
                     "[ArcaneRuntime] Music miss: " + key +
-                    " (.ogg/.wav under ArcaneMusic/, ArcaneRuntime/content/music/, ArcaneDynasty/…)");
+                    " (.ogg preferred; .wav legacy — under ArcaneMusic/, ArcaneRuntime/content/music/, ArcaneDynasty/…)");
                 return false;
             }
+
+            path = CanonicalAssetPath(path) ?? path;
 
             if (IsOggPath(path))
                 return BeginOggBed(key, path, fadeOutSeconds, loop, restorePreviousOnStop);
@@ -262,7 +277,7 @@ namespace ArcaneRuntime
         static bool PlayWavBed(string key, string path, float fadeOutSeconds, bool loop,
             bool restorePreviousOnStop)
         {
-            AudioClip clip = LoadWavClip(key, path);
+            AudioClip clip = LoadWavClip(path);
             if (clip == null)
             {
                 MelonLogger.Warning("[ArcaneRuntime] Music load failed: " + path);
@@ -371,29 +386,29 @@ namespace ArcaneRuntime
 
         static bool BeginOggBed(string key, string path, float fadeOutSeconds, bool loop, bool restore)
         {
+            string cacheKey = CanonicalAssetPath(path) ?? path;
             AudioClip cached;
-            if (ClipCache.TryGetValue(key, out cached) && cached != null)
+            if (ClipCache.TryGetValue(cacheKey, out cached) && cached != null)
             {
-                // Always cancel any in-flight request before starting from cache.
                 CancelPendingOgg("superseded by cached ogg PlayBed");
-                return StartBedWithClip(key, cached, fadeOutSeconds, loop, restore, path, "ogg");
+                return StartBedWithClip(key, cached, fadeOutSeconds, loop, restore, cacheKey, "ogg");
             }
 
             try
             {
                 CancelPendingOgg("new ogg bed");
-                string uri = PathToFileUri(path);
+                string uri = PathToFileUri(cacheKey);
                 if (string.IsNullOrEmpty(uri))
                 {
-                    MelonLogger.Warning("[ArcaneRuntime] Music Ogg URI failed: " + path);
-                    return TryWavFallback(key, fadeOutSeconds, loop, restore, "ogg uri failed");
+                    MelonLogger.Warning("[ArcaneRuntime] Music Ogg URI failed: " + cacheKey);
+                    return false;
                 }
 
                 var req = UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.OGGVORBIS);
                 if (req == null)
                 {
-                    MelonLogger.Warning("[ArcaneRuntime] GetAudioClip returned null for Ogg: " + path);
-                    return TryWavFallback(key, fadeOutSeconds, loop, restore, "GetAudioClip null");
+                    MelonLogger.Warning("[ArcaneRuntime] GetAudioClip returned null for Ogg: " + cacheKey);
+                    return false;
                 }
 
                 try
@@ -413,36 +428,22 @@ namespace ArcaneRuntime
                     _oggReq = req;
                     _oggOp = op;
                     _oggPendingKey = key;
-                    _oggPendingPath = path;
+                    _oggPendingPath = cacheKey;
                     _oggPendingFade = fadeOutSeconds;
                     _oggPendingLoop = loop;
                     _oggPendingRestore = restore;
                     _oggStartedAt = Time.realtimeSinceStartup;
                 }
 
-                MelonLogger.Msg("[ArcaneRuntime] Music Ogg decode queued: " + key + " (" + path + ")");
+                MelonLogger.Msg("[ArcaneRuntime] Music Ogg decode queued: " + key + " (" + cacheKey + ")");
                 return true;
             }
             catch (Exception ex)
             {
                 MelonLogger.Warning("[ArcaneRuntime] Music Ogg begin failed: " + ex.Message);
                 CancelPendingOgg("begin failed");
-                return TryWavFallback(key, fadeOutSeconds, loop, restore, "ogg begin exception");
-            }
-        }
-
-        static bool TryWavFallback(string key, float fadeOutSeconds, bool loop, bool restore, string why)
-        {
-            string wav = ResolveWavPath(key);
-            if (string.IsNullOrEmpty(wav))
-            {
-                MelonLogger.Warning("[ArcaneRuntime] Music Ogg failed (" + why + ") and no WAV fallback for key=" + key);
                 return false;
             }
-
-            MelonLogger.Warning("[ArcaneRuntime] Music Ogg failed (" + why + ") — falling back to WAV: " + wav);
-            CancelPendingOgg("wav fallback after ogg failure");
-            return PlayWavBed(key, wav, fadeOutSeconds, loop, restore);
         }
 
         static void PumpOggLoad()
@@ -455,7 +456,6 @@ namespace ArcaneRuntime
             bool loop;
             bool restore;
             float started;
-            bool timedOut = false;
 
             lock (Gate)
             {
@@ -474,17 +474,10 @@ namespace ArcaneRuntime
                     if (Time.realtimeSinceStartup - started > OggLoadTimeoutSeconds)
                     {
                         MelonLogger.Warning("[ArcaneRuntime] Music Ogg timeout: " + (path ?? key));
-                        timedOut = true;
                         CancelPendingOgg_NoLock("timeout");
                     }
-                    else return;
+                    return;
                 }
-            }
-
-            if (timedOut)
-            {
-                TryWavFallback(key, fade, loop, restore, "ogg timeout");
-                return;
             }
 
             try
@@ -516,26 +509,26 @@ namespace ArcaneRuntime
                     MelonLogger.Warning("[ArcaneRuntime] Music Ogg load failed: " + (path ?? key) +
                                         (string.IsNullOrEmpty(err) ? "" : (" — " + err)));
                     CancelPendingOgg("load failed");
-                    TryWavFallback(key, fade, loop, restore, "ogg decode failed");
                     return;
                 }
 
+                string cacheKey = CanonicalAssetPath(path) ?? path;
                 lock (Gate)
                 {
-                    ClipCache[key] = clip;
+                    if (!string.IsNullOrEmpty(cacheKey))
+                        ClipCache[cacheKey] = clip;
                     CancelPendingOgg_NoLock("completed");
                 }
 
                 MelonLogger.Msg("[ArcaneRuntime] Music Ogg decoded: " + key +
                                 " len=" + clip.length.ToString("0.###") + "s ch=" + clip.channels +
-                                " freq=" + clip.frequency);
-                StartBedWithClip(key, clip, fade, loop, restore, path, "ogg");
+                                " freq=" + clip.frequency + " path=" + cacheKey);
+                StartBedWithClip(key, clip, fade, loop, restore, cacheKey, "ogg");
             }
             catch (Exception ex)
             {
                 MelonLogger.Warning("[ArcaneRuntime] Music Ogg pump: " + ex.Message);
                 CancelPendingOgg("pump exception");
-                TryWavFallback(key, fade, loop, restore, "ogg pump exception");
             }
         }
 
@@ -617,13 +610,16 @@ namespace ArcaneRuntime
 
                     _restoreOnStop = restorePreviousOnStop;
                     _activeKey = key;
-                    _activePath = path;
+                    _activePath = CanonicalAssetPath(path) ?? path;
                     _lastFormat = format ?? (IsOggPath(path) ? "ogg" : IsWavPath(path) ? "wav" : null);
                     _lastRestoreSucceeded = false;
                     _lastRestoreHadTarget = false;
                     _pendingAfterFadeOut = null;
 
-                    FadeOutGameBg(Math.Max(0f, fadeOutSeconds));
+                    // Fade out native BGs; if capture missed, adopt the last track we actually stop.
+                    string faded = FadeOutGameBg(Math.Max(0f, fadeOutSeconds));
+                    if (string.IsNullOrEmpty(_savedGameBg) && !string.IsNullOrEmpty(faded))
+                        _savedGameBg = faded;
 
                     _source.Stop();
                     _source.clip = clip;
@@ -642,7 +638,7 @@ namespace ArcaneRuntime
                     }
                     _source.Play();
 
-                    TryRegisterNativeClip(key, clip);
+                    TryRegisterNativeClip(_activePath, clip);
                     MelonLogger.Msg("[ArcaneRuntime] Music bed start: " + key +
                                     " (savedBg=" + (_savedGameBg ?? "none") +
                                     " fmt=" + (_lastFormat ?? "?") +
@@ -720,15 +716,17 @@ namespace ArcaneRuntime
             }
         }
 
-        static void FadeOutGameBg(float fadeSeconds)
+        /// <summary>Fade/stop native BGs. Returns the last BG name stopped (for capture backfill).</summary>
+        static string FadeOutGameBg(float fadeSeconds)
         {
+            string last = null;
             try
             {
                 var sounds = g.sounds;
-                if (sounds == null) return;
+                if (sounds == null) return null;
 
                 var list = sounds.allBGSounds;
-                if (list != null && list.Count > 0 && fadeSeconds > 0.01f)
+                if (list != null && list.Count > 0)
                 {
                     var names = new List<string>(list.Count);
                     for (int i = 0; i < list.Count; i++)
@@ -742,10 +740,22 @@ namespace ArcaneRuntime
                     }
                     foreach (var n in names)
                     {
-                        try { sounds.StopBG(n, fadeSeconds); }
-                        catch
+                        last = n;
+                        if (fadeSeconds > 0.01f)
                         {
-                            try { sounds.StopBg(n, 0f, fadeSeconds); } catch { }
+                            try { sounds.StopBG(n, fadeSeconds); }
+                            catch
+                            {
+                                try { sounds.StopBg(n, 0f, fadeSeconds); } catch { }
+                            }
+                        }
+                        else
+                        {
+                            try { sounds.StopBG(n, 0f); }
+                            catch
+                            {
+                                try { sounds.StopBg(n, 0f, 0f); } catch { }
+                            }
                         }
                     }
                 }
@@ -758,6 +768,7 @@ namespace ArcaneRuntime
             {
                 try { g.sounds?.StopAllSoundsBG(); } catch { }
             }
+            return last;
         }
 
         static void RestoreGameBg()
@@ -768,8 +779,7 @@ namespace ArcaneRuntime
             _lastRestoreSucceeded = false;
             if (string.IsNullOrEmpty(name))
             {
-                // Vacuous restore (no captured BG) — not a failure of the restore path.
-                _lastRestoreSucceeded = true;
+                // Honest: no captured track ⇒ restore did not succeed (not a false PASS).
                 MelonLogger.Msg("[ArcaneRuntime] Music restore skipped (no captured game BG).");
                 return;
             }
@@ -805,10 +815,12 @@ namespace ArcaneRuntime
             }
         }
 
-        static AudioClip LoadWavClip(string key, string path)
+        static AudioClip LoadWavClip(string path)
         {
+            string cacheKey = CanonicalAssetPath(path) ?? path;
             AudioClip cached;
-            if (ClipCache.TryGetValue(key, out cached) && cached != null)
+            if (!string.IsNullOrEmpty(cacheKey) &&
+                ClipCache.TryGetValue(cacheKey, out cached) && cached != null)
                 return cached;
 
             AudioClip clip = null;
@@ -835,20 +847,25 @@ namespace ArcaneRuntime
             }
 
             if (clip == null)
-                clip = LoadPcmWav(path, key);
+                clip = LoadPcmWav(path, Path.GetFileNameWithoutExtension(path) ?? "wav");
 
-            if (clip != null)
-                ClipCache[key] = clip;
+            if (clip != null && !string.IsNullOrEmpty(cacheKey))
+                ClipCache[cacheKey] = clip;
             return clip;
         }
 
-        static void TryRegisterNativeClip(string key, AudioClip clip)
+        static void TryRegisterNativeClip(string canonicalPath, AudioClip clip)
         {
             try
             {
                 var mod = g.mod;
-                if (mod == null || clip == null) return;
-                string reg = ClipKeyPrefix + key;
+                if (mod == null || clip == null || string.IsNullOrEmpty(canonicalPath)) return;
+                // Path-derived id so Ogg vs WAV for the same logical key cannot collide.
+                string reg = ClipKeyPrefix + canonicalPath
+                    .Replace('\\', '/')
+                    .Replace(':', '_')
+                    .Replace('/', '_');
+                if (reg.Length > 180) reg = reg.Substring(0, 180);
                 var dict = mod.allAudioClip;
                 if (dict != null && !dict.ContainsKey(reg))
                     dict[reg] = clip;

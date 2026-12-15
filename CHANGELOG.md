@@ -2,6 +2,16 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.28] — 2026-12-15
+
+### Production finalization (Ogg primary)
+- **Ogg Vorbis** is the primary Arcane music format; WAV remains legacy-only (no automatic Ogg→WAV fallback).
+- Clip cache keyed by **canonical absolute asset path** (format-safe; no key-only collisions).
+- Native BGM restore is honest: no captured track ⇒ `LastRestoreSucceeded=false` (no vacuous PASS); capture backfills from faded BG names when possible.
+- Async Ogg load / cancel / dispose unchanged in spirit; failures fail closed.
+- Production `Build.ps1` **does not** ship compat fixtures or `enable_ogg_compat_probe.txt` (purges live copies on deploy).
+- Public `PlayBed` / `StopBed` API preserved. No third-party decoder.
+
 ## [0.1.27] — 2026-12-15
 
 ### Fixed

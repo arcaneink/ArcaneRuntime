@@ -1,6 +1,6 @@
-# ArcaneRuntime music fixtures
+# ArcaneRuntime music
 
-- `ogg_compat_probe.ogg` — short Vorbis clip for fail-closed Ogg compatibility probe (0.1.26+)
-- `ogg_compat_probe_wav.wav` — WAV twin for required Ogg→WAV transition check
+Production Runtime does **not** ship music beds or compat fixtures.
 
-Not production Dynasty beds. See `docs/OGG_VORBIS_COMPATIBILITY.md`.
+Content mods (e.g. Dynasty) place Ogg Vorbis beds under their own ``content/music/``.
+WAV is legacy-only. Do not dual-ship ``.ogg`` and ``.wav`` for the same key.

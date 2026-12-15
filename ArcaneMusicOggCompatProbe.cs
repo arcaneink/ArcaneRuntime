@@ -185,12 +185,17 @@ namespace ArcaneRuntime
                             return;
                         }
 
-                        _oggRestoreOk = ArcaneMusic.LastRestoreSucceeded;
+                        _oggRestoreOk = ArcaneMusic.LastRestoreHadTarget && ArcaneMusic.LastRestoreSucceeded;
                         MelonLogger.Msg("[ArcaneRuntime] Ogg probe restore hadTarget=" +
                                         ArcaneMusic.LastRestoreHadTarget +
                                         " ok=" + ArcaneMusic.LastRestoreSucceeded +
                                         " capturedAtPlay=" + (_capturedBgAtOgg ?? "none"));
-                        if (!_oggRestoreOk)
+                        if (!ArcaneMusic.LastRestoreHadTarget)
+                        {
+                            Fail("no captured native BGM to restore after Ogg StopBed (not a vacuous PASS)");
+                            return;
+                        }
+                        if (!ArcaneMusic.LastRestoreSucceeded)
                         {
                             Fail("native BGM restore failed after Ogg StopBed");
                             return;
@@ -233,10 +238,11 @@ namespace ArcaneRuntime
                             return;
                         }
 
-                        _wavRestoreOk = ArcaneMusic.LastRestoreSucceeded;
-                        if (!_wavRestoreOk)
+                        _wavRestoreOk = ArcaneMusic.LastRestoreHadTarget && ArcaneMusic.LastRestoreSucceeded;
+                        if (!ArcaneMusic.LastRestoreHadTarget || !ArcaneMusic.LastRestoreSucceeded)
                         {
-                            Fail("native BGM restore failed after WAV StopBed");
+                            Fail("native BGM restore incomplete after WAV StopBed (hadTarget=" +
+                                 ArcaneMusic.LastRestoreHadTarget + " ok=" + ArcaneMusic.LastRestoreSucceeded + ")");
                             return;
                         }
 
