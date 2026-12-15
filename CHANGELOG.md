@@ -2,6 +2,20 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.25] — 2026-12-15
+
+### Added
+- **`ArcaneMusic` Ogg Vorbis beds:** prefers `.ogg` then `.wav` under `Mods\ArcaneMusic\`, `Mods\ArcaneRuntime\content\music\`, Dynasty `content\music\`, Dynasty `music\`.
+- Ogg decode via Unity `UnityWebRequestMultimedia.GetAudioClip` + `AudioType.OGGVORBIS`, pumped asynchronously on Melon `OnUpdate` (no main-thread sync wait; no third-party decoder).
+- Opt-in compatibility probe: empty `Mods\ArcaneRuntime\enable_ogg_compat_probe.txt` + fixture `ogg_compat_probe.ogg` (optional `ogg_compat_probe_wav.wav` for Ogg→WAV transition). Logs `[ArcaneRuntime] Ogg compat probe PASS|FAIL`.
+- Docs: `docs/OGG_VORBIS_COMPATIBILITY.md`.
+
+### Changed
+- WAV playback path unchanged. Existing `PlayBed` / `StopBed` / restore / volume / loop ownership preserved.
+
+### Notes
+- Live Ogg decode remains OWNER_SMOKE until the probe PASSes. Do not convert Dynasty production beds until then.
+
 ## [0.1.24] — 2026-12-12
 
 ### Changed

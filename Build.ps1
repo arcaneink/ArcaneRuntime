@@ -23,4 +23,13 @@ if (Test-Path (Join-Path $mods "ArcaneRuntime.dll")) {
 Copy-Item $dll (Join-Path $mods "ArcaneRuntime.dll") -Force
 Write-Host "Deployed ArcaneRuntime to $mods"
 
+# Optional Ogg compat fixture (does not arm the probe — create enable_ogg_compat_probe.txt to run).
+$fixture = Join-Path $PSScriptRoot "content\music\ogg_compat_probe.ogg"
+if (Test-Path -LiteralPath $fixture) {
+  $rtMusic = Join-Path $mods "ArcaneRuntime\content\music"
+  New-Item -ItemType Directory -Force -Path $rtMusic | Out-Null
+  Copy-Item -LiteralPath $fixture -Destination (Join-Path $rtMusic "ogg_compat_probe.ogg") -Force
+  Write-Host "Deployed Ogg compat fixture to $rtMusic"
+}
+
 Write-Host "Done."
