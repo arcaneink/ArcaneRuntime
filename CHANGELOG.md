@@ -2,6 +2,18 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.26] — 2026-12-15
+
+### Fixed (Ogg corrective review)
+- Cancel superseded pending Ogg requests before cached-track playback.
+- Safe WAV fallback when Ogg URI/decode/timeout fails and a matching `.wav` exists for the same key.
+- Dispose completed Ogg requests without Abort; clear pending state on cancel/timeout.
+- Fail-closed compat probe: exact-key Ogg decode+play, loop wraparound, native BGM restore, required Ogg→WAV twin transition + restore. No false PASS.
+
+### Notes
+- Public `PlayBed` / `StopBed` API unchanged. Dynasty production music not converted.
+- Probe requires both `ogg_compat_probe.ogg` and `ogg_compat_probe_wav.wav`.
+
 ## [0.1.25] — 2026-12-15
 
 ### Added

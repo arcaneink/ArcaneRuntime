@@ -1,4 +1,4 @@
-# Ogg Vorbis compatibility (Arcane Runtime 0.1.25)
+# Ogg Vorbis compatibility (Arcane Runtime 0.1.26)
 
 ## Static evidence (Tale of Immortal IL2CPP)
 
@@ -14,7 +14,7 @@ Atlas: `GAME_MECHANICS/SYSTEM_ATLAS.md` → `16_audio_fx`. Il2Cpp dump confirms 
 
 Prefer Unity's decoder. No third-party Ogg library in Runtime.
 
-**Live playback** (decode + loop + restore) remains OWNER_SMOKE until the opt-in probe logs `PASS` on a disposable boot.
+**Live playback** (decode + loop wrap + restore + cross-format) remains OWNER_SMOKE until the opt-in probe logs `PASS` on a disposable boot.
 
 ## Playback API
 
@@ -25,18 +25,29 @@ ArcaneMusic.PlayBed("suqin_evening"); // resolves .ogg then .wav
 ArcaneMusic.StopBed();
 ```
 
-Format is auto-detected from the resolved file extension. WAV↔Ogg transitions use the same fade/restore ownership as WAV-only beds.
+Format is auto-detected from the resolved file extension. If Ogg decode fails and a matching `.wav` exists for the same key, Runtime falls back to WAV. WAV↔Ogg transitions use the same fade/restore ownership as WAV-only beds.
 
-## Owner compatibility probe
+Pending Ogg requests are cancelled before cached-track playback, StopBed, superseding PlayBed, or WAV fallback. Completed requests are disposed without Abort.
 
-1. Deploy Runtime **0.1.25+** to `Mods\ArcaneRuntime.dll`.
-2. Place `ogg_compat_probe.ogg` under `Mods\ArcaneMusic\` **or** `Mods\ArcaneRuntime\content\music\` (Build.ps1 can copy the repo fixture).
-3. Optional WAV twin: `ogg_compat_probe_wav.wav` in the same search roots (Ogg→WAV transition).
-4. Create empty `Mods\ArcaneRuntime\enable_ogg_compat_probe.txt`.
-5. Boot to title; watch Melon log for `[ArcaneRuntime] Ogg compat probe PASS` / `FAIL`.
-6. Arm file is deleted automatically after one attempt.
+## Owner compatibility probe (fail-closed)
 
-PASS criteria: Ogg clip loads async, loop plays, StopBed restores prior game BGM, optional WAV twin plays after Ogg stop.
+1. Deploy Runtime **0.1.26+** to `Mods\ArcaneRuntime.dll`.
+2. Ensure fixtures (Build.ps1 copies them):
+   - `Mods\ArcaneRuntime\content\music\ogg_compat_probe.ogg`
+   - `Mods\ArcaneRuntime\content\music\ogg_compat_probe_wav.wav`
+3. Create empty `Mods\ArcaneRuntime\enable_ogg_compat_probe.txt`.
+4. Boot to title (BGM playing preferred so restore has a target); watch Melon log.
+5. Arm file is deleted automatically after one attempt.
+
+**PASS requires all of:**
+
+- Exact key `ogg_compat_probe` audible with `LastFormat=ogg` (WAV fallback for this key = **FAIL**)
+- `AudioSource.loop` true and observed **time wraparound**
+- `StopBed` → native BGM restore succeeded (`LastRestoreSucceeded`)
+- Exact key `ogg_compat_probe_wav` audible as WAV after Ogg stop
+- Second restore after WAV `StopBed` succeeded
+
+Anything else logs `Ogg compat probe FAIL` — no soft PASS.
 
 ## Production migration
 
