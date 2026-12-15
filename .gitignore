@@ -6,7 +6,6 @@ obj/
 *.dll
 *.pdb
 *.log
-
+dist/
 nexus/
 ModProjectPreview.png
-

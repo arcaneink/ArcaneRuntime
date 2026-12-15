@@ -34,6 +34,10 @@
       <HintPath>$(MelonManaged)\Il2Cppmscorlib.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Il2CppSystem">
+      <HintPath>$(MelonManaged)\Il2CppSystem.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(MelonManaged)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
@@ -44,6 +48,14 @@
     </Reference>
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>$(MelonManaged)\UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>$(MelonManaged)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule">
+      <HintPath>$(MelonManaged)\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">

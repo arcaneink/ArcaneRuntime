@@ -2,7 +2,7 @@ using System;
 using HarmonyLib;
 using MelonLoader;
 
-[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.24", "Arcane")]
+[assembly: MelonInfo(typeof(ArcaneRuntime.RuntimeMod), "Arcane Runtime", "0.1.29", "Arcane")]
 [assembly: MelonGame(null, null)]
 [assembly: MelonPriority(-100)]
 
@@ -18,7 +18,7 @@ namespace ArcaneRuntime
     /// </summary>
     public sealed class RuntimeMod : MelonMod
     {
-        public const string Version = "0.1.24";
+        public const string Version = "0.1.29";
         static readonly object Gate = new object();
         static HarmonyLib.Harmony _harmony;
         static string _lastSaveId;
@@ -37,6 +37,7 @@ namespace ArcaneRuntime
                 ArcaneDrama.Pump();
                 ArcaneTitleCredit.Tick();
                 ArcaneMusic.Tick();
+                ArcaneMusicOggCompatProbe.Tick();
                 WatchSaveIdentity();
             }
             catch { }
@@ -49,7 +50,11 @@ namespace ArcaneRuntime
                 string.Equals(sceneName, "Login", StringComparison.OrdinalIgnoreCase))
             {
                 ArcaneDrama.AbandonAll("title-or-login");
-                ArcaneMusic.Abandon("title-or-login");
+                // Compat probe must survive Login/MainMenu scene churn to observe loop + restore.
+                if (!ArcaneMusicOggCompatProbe.IsRunning)
+                    ArcaneMusic.Abandon("title-or-login");
+                else
+                    MelonLogger.Msg("[ArcaneRuntime] Music abandon skipped (Ogg compat probe running).");
                 _lastSaveId = null;
             }
         }
@@ -76,6 +81,7 @@ namespace ArcaneRuntime
                     MelonLogger.Msg("[ArcaneRuntime] v" + Version + " [" + host + "] starting — backend settles after ModLib discovery window.");
                     // Second pass: UILogin may finish constructing a frame after ModMain.Init.
                     ArcaneTitleCredit.TryAttachToOpenLogin();
+                    ArcaneMusicOggCompatProbe.TryArmOnStart();
                 }
                 catch (Exception ex)
                 {

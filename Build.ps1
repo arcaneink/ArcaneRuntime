@@ -23,4 +23,23 @@ if (Test-Path (Join-Path $mods "ArcaneRuntime.dll")) {
 Copy-Item $dll (Join-Path $mods "ArcaneRuntime.dll") -Force
 Write-Host "Deployed ArcaneRuntime to $mods"
 
+# Production packaging: never ship Ogg compat fixtures or probe arm files.
+$rtRoot = Join-Path $mods "ArcaneRuntime"
+foreach ($rel in @(
+    "enable_ogg_compat_probe.txt",
+    "content\music\ogg_compat_probe.ogg",
+    "content\music\ogg_compat_probe_wav.wav"
+)) {
+  $p = Join-Path $rtRoot $rel
+  if (Test-Path -LiteralPath $p) {
+    Remove-Item -LiteralPath $p -Force
+    Write-Host "Purged production non-ship: $rel"
+  }
+}
+$udArm = Join-Path $gameRoot "UserData\ArcaneRuntime\enable_ogg_compat_probe.txt"
+if (Test-Path -LiteralPath $udArm) {
+  Remove-Item -LiteralPath $udArm -Force
+  Write-Host "Purged UserData probe arm file"
+}
+
 Write-Host "Done."

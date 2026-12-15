@@ -2,6 +2,53 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.29] — 2026-12-15
+
+### Fixed
+- `RestoreGameBg`: do not report success when `g.sounds` is null.
+- Dispose locally created `UnityWebRequest` if handler setup / `SendWebRequest` fails before pending ownership.
+
+## [0.1.28] — 2026-12-15
+
+### Production finalization (Ogg primary)
+- **Ogg Vorbis** is the primary Arcane music format; WAV remains legacy-only (no automatic Ogg→WAV fallback).
+- Clip cache keyed by **canonical absolute asset path** (format-safe; no key-only collisions).
+- Native BGM restore is honest: no captured track ⇒ `LastRestoreSucceeded=false` (no vacuous PASS); capture backfills from faded BG names when possible.
+- Async Ogg load / cancel / dispose unchanged in spirit; failures fail closed.
+- Production `Build.ps1` **does not** ship compat fixtures or `enable_ogg_compat_probe.txt` (purges live copies on deploy).
+- Public `PlayBed` / `StopBed` API preserved. No third-party decoder.
+
+## [0.1.27] — 2026-12-15
+
+### Fixed
+- Skip `ArcaneMusic.Abandon("title-or-login")` while the Ogg compat probe is running so Login/MainMenu scene load cannot abort decode/loop/WAV evidence mid-test.
+
+## [0.1.26] — 2026-12-15
+
+### Fixed (Ogg corrective review)
+- Cancel superseded pending Ogg requests before cached-track playback.
+- Safe WAV fallback when Ogg URI/decode/timeout fails and a matching `.wav` exists for the same key.
+- Dispose completed Ogg requests without Abort; clear pending state on cancel/timeout.
+- Fail-closed compat probe: exact-key Ogg decode+play, loop wraparound, native BGM restore, required Ogg→WAV twin transition + restore. No false PASS.
+
+### Notes
+- Public `PlayBed` / `StopBed` API unchanged. Dynasty production music not converted.
+- Probe requires both `ogg_compat_probe.ogg` and `ogg_compat_probe_wav.wav`.
+
+## [0.1.25] — 2026-12-15
+
+### Added
+- **`ArcaneMusic` Ogg Vorbis beds:** prefers `.ogg` then `.wav` under `Mods\ArcaneMusic\`, `Mods\ArcaneRuntime\content\music\`, Dynasty `content\music\`, Dynasty `music\`.
+- Ogg decode via Unity `UnityWebRequestMultimedia.GetAudioClip` + `AudioType.OGGVORBIS`, pumped asynchronously on Melon `OnUpdate` (no main-thread sync wait; no third-party decoder).
+- Opt-in compatibility probe: empty `Mods\ArcaneRuntime\enable_ogg_compat_probe.txt` + fixture `ogg_compat_probe.ogg` (optional `ogg_compat_probe_wav.wav` for Ogg→WAV transition). Logs `[ArcaneRuntime] Ogg compat probe PASS|FAIL`.
+- Docs: `docs/OGG_VORBIS_COMPATIBILITY.md`.
+
+### Changed
+- WAV playback path unchanged. Existing `PlayBed` / `StopBed` / restore / volume / loop ownership preserved.
+
+### Notes
+- Live Ogg decode remains OWNER_SMOKE until the probe PASSes. Do not convert Dynasty production beds until then.
+
 ## [0.1.24] — 2026-12-12
 
 ### Changed
