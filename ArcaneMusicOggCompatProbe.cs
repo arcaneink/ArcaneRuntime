@@ -35,6 +35,12 @@ namespace ArcaneRuntime
         static bool _wavPlayingExact;
         static bool _wavRestoreOk;
 
+        /// <summary>True while the fail-closed probe owns the music bed (skip title/login Abandon).</summary>
+        public static bool IsRunning
+        {
+            get { return _armed && _phase < 99; }
+        }
+
         public static void TryArmOnStart()
         {
             try

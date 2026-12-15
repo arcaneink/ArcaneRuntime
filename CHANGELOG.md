@@ -2,6 +2,11 @@
 
 All notable changes to this Melon library are listed here.
 
+## [0.1.27] — 2026-12-15
+
+### Fixed
+- Skip `ArcaneMusic.Abandon("title-or-login")` while the Ogg compat probe is running so Login/MainMenu scene load cannot abort decode/loop/WAV evidence mid-test.
+
 ## [0.1.26] — 2026-12-15
 
 ### Fixed (Ogg corrective review)
